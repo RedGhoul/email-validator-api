@@ -9,6 +9,12 @@ import { VerifyAndGenerateApiKey } from "endpoints/api-key-management/verifyAndG
 import { ListApiKeys } from "endpoints/api-key-management/listApiKeys";
 import { RevokeApiKey } from "endpoints/api-key-management/revokeApiKey";
 import { KeyUsage } from "endpoints/api-key-management/keyUsage";
+import { Register } from "endpoints/auth/register";
+import { Login } from "endpoints/auth/login";
+import { Me } from "endpoints/auth/me";
+import { CreateApiKey } from "endpoints/account/createApiKey";
+import { ListAccountKeys } from "endpoints/account/listApiKeys";
+import { RevokeAccountKey } from "endpoints/account/revokeApiKey";
 
 // Start a Hono app
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -72,6 +78,16 @@ openapi.get("/api/keys/verify/:token", VerifyAndGenerateApiKey); // Verify email
 openapi.get("/api/keys/me", ListApiKeys); // List all API keys
 openapi.delete("/api/keys/revoke/:keyId", RevokeApiKey); // Revoke an API key
 openapi.get("/api/keys/usage", KeyUsage); // Get API key usage
+
+// SaaS Authentication Endpoints - No auth required
+openapi.post("/api/auth/register", Register); // Create an account
+openapi.post("/api/auth/login", Login); // Log in and receive a session token
+
+// SaaS Authenticated Endpoints - Require a session token (JWT)
+openapi.get("/api/auth/me", Me); // Get the current account
+openapi.post("/api/account/keys", CreateApiKey); // Create an API key
+openapi.get("/api/account/keys", ListAccountKeys); // List the account's API keys
+openapi.delete("/api/account/keys/:keyId", RevokeAccountKey); // Revoke an API key
 
 // Export the Hono app
 export default app;

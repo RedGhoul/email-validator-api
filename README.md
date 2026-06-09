@@ -6,6 +6,7 @@ A robust and scalable API service for validating email addresses built on Cloudf
 
 - ✅ Single email validation
 - ✅ Bulk email validation
+- ✅ SaaS accounts: register, log in, and manage API keys from a session
 - ✅ API key authentication
 - ✅ Interactive OpenAPI documentation
 - ✅ Comprehensive validation checks (syntax, MX records, disposable domains, etc.)
@@ -99,6 +100,68 @@ npx wrangler d1 create email_validator
 ```
 
 Then update your `wrangler.jsonc` with the IDs returned from these commands.
+
+## SaaS Accounts & Authentication
+
+In addition to the email-verification key flow, the API supports full SaaS
+accounts. Users register with an email and password, log in to receive a JWT
+**session token**, and then create and manage API keys while authenticated — no
+email round-trip required.
+
+### Setup
+
+1. Apply the database migration that adds the `users` table and links API keys
+   to accounts:
+
+   ```bash
+   npx wrangler d1 execute email_validator --file=./migrations/0002_saas_auth.sql
+   # add --remote to run against the deployed database
+   ```
+
+2. Set the secret used to sign session tokens:
+
+   ```bash
+   npx wrangler secret put JWT_SECRET
+   # for local dev, add JWT_SECRET=... to .dev.vars
+   ```
+
+### Endpoints
+
+| Method   | Path                        | Auth          | Description                       |
+| -------- | --------------------------- | ------------- | -------------------------------- |
+| `POST`   | `/api/auth/register`        | none          | Create an account, returns token |
+| `POST`   | `/api/auth/login`           | none          | Log in, returns a session token  |
+| `GET`    | `/api/auth/me`              | session token | Get the current account          |
+| `POST`   | `/api/account/keys`         | session token | Create an API key                |
+| `GET`    | `/api/account/keys`         | session token | List the account's API keys      |
+| `DELETE` | `/api/account/keys/:keyId`  | session token | Revoke an API key                |
+
+### Example flow
+
+```bash
+# 1. Register (or log in) to get a session token
+curl -X POST https://your-api-domain.com/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "you@example.com", "password": "supersecret", "name": "Acme Inc" }'
+
+# Response: { "success": true, "result": { "token": "<JWT>", "expires_at": "...", "user": {...} } }
+
+# 2. Create an API key using the session token
+curl -X POST https://your-api-domain.com/api/account/keys \
+  -H "Authorization: Bearer <JWT>" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Production key" }'
+
+# Response includes the full key value (shown only once):
+# { "success": true, "result": { "key_value": "ev_...", "rate_limit": 100, ... } }
+
+# 3. Use the API key to validate emails
+curl -X GET "https://your-api-domain.com/api/validate?email=test@example.com" \
+  -H "Authorization: Bearer ev_..."
+```
+
+Session tokens are valid for 7 days. Passwords are hashed with PBKDF2-HMAC-SHA256
+via the Web Crypto API.
 
 ## API Usage Examples
 
