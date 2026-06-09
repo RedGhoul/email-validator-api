@@ -6,6 +6,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { Env, Variables } from "types";
 import { cache } from "hono/cache";
 import { apiKeyMiddleware } from "./apiKeyMiddleware";
+import { authMiddleware } from "./authMiddleware";
 
 export function setupMiddlewares(
   app: Hono<{ Bindings: Env; Variables: Variables }>
@@ -27,6 +28,10 @@ export function setupMiddlewares(
   app.use("/api/keys/me", apiKeyMiddleware);
   app.use("/api/keys/revoke/*", apiKeyMiddleware);
   app.use("/api/keys/usage", apiKeyMiddleware);
+
+  // Session (JWT) authentication middleware for SaaS account endpoints
+  app.use("/api/auth/me", authMiddleware);
+  app.use("/api/account/*", authMiddleware);
 
   // Add caching for GET endpoints
   app.use(

@@ -6,9 +6,22 @@ export interface Env {
   API_BASE_URL: string;
   EMAIL_FROM: string;
   RESEND_API_KEY: string;
+  JWT_SECRET: string;
 }
 
-export interface Variables {}
+/** Authenticated user resolved from a session token. */
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+}
+
+export interface Variables {
+  /** Set by authMiddleware for session-authenticated (SaaS) routes. */
+  user?: AuthUser;
+  /** Set by apiKeyMiddleware for API-key-authenticated routes. */
+  apiKey?: any;
+}
 
 interface DnsRecord {
   name: string;
